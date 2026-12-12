@@ -1,0 +1,36 @@
+[project]
+name = "sotersec-mcp"
+version = "0.1.0"
+description = "MCP server for SoterSec: vulnerability scans and PR merge verdicts for AI agents, no dashboard needed."
+readme = "README.md"
+authors = [
+    { name = "Nestor Cabrera", email = "nestor.cabrera@gopenux.com" }
+]
+requires-python = ">=3.12"
+license = "MIT"
+keywords = ["mcp", "security", "cve", "epss", "dependencies"]
+classifiers = ["Topic :: Security", "Programming Language :: Python :: 3.12"]
+dependencies = [
+    "httpx>=0.29.0",
+    "mcp>=2.3.0",
+]
+
+[project.scripts]
+sotersec-mcp = "sotersec_mcp:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
