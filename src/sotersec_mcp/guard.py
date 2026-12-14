@@ -8,6 +8,7 @@ that can freeze someone's work gets uninstalled.
 """
 
 import json
+import logging
 import os
 import re
 import shlex
@@ -18,6 +19,8 @@ import httpx
 
 DEFAULT_URL = "https://sotersec.gopenux.com"
 TIMEOUT_SECONDS = 20
+
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 _SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\|")
 _JS_MANAGERS = {"npm", "pnpm", "yarn", "bun"}

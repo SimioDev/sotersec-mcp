@@ -131,3 +131,9 @@ class TestMain:
 
     def test_garbage_input_is_ignored(self) -> None:
         assert guard.run("not json") == 0
+
+
+def test_it_does_not_print_http_request_logs_into_the_agent_message(monkeypatch, capsys) -> None:
+    import logging
+
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
