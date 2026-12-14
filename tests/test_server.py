@@ -5,6 +5,9 @@ import respx
 from sotersec_mcp import server
 from sotersec_mcp.server import (
     SoterSecError,
+    check_package,
+    check_packages,
+    format_package_check,
     format_scan,
     format_verdict,
     gate_status,
@@ -196,3 +199,74 @@ class TestProtocolLevel:
             await server.mcp.call_tool("scan_manifest", {"path": str(secret)})
 
         assert not isinstance(raised.value, UnexpectedToolError)
+
+
+PACKAGE_BLOCK = {
+    "verdict": "block",
+    "summary_markdown": "x",
+    "packages": [
+        {
+            "name": "fastjson-utils-pro", "ecosystem": "npm", "version": None, "verdict": "block",
+            "reasons": ["Not found in the npm registry. A name suggested by an AI model may have been invented."],
+            "findings": [],
+        },
+        {
+            "name": "left-pad", "ecosystem": "npm", "version": "1.3.0", "verdict": "safe",
+            "reasons": [], "findings": [],
+        },
+    ],
+}
+
+
+class TestPackageCheck:
+    def test_block_tells_the_agent_not_to_install(self) -> None:
+        text = format_package_check(PACKAGE_BLOCK)
+
+        assert "BLOCK" in text
+        assert "fastjson-utils-pro" in text
+        assert "invented" in text
+        assert "No instales" in text
+
+    def test_unknown_is_never_presented_as_a_pass(self) -> None:
+        text = format_package_check(
+            {"verdict": "unknown", "summary_markdown": "", "packages": []}
+        )
+
+        assert "no es un pase" in text.lower()
+
+    def test_safe_gives_the_green_light(self) -> None:
+        text = format_package_check(
+            {"verdict": "safe", "summary_markdown": "", "packages": [PACKAGE_BLOCK["packages"][1]]}
+        )
+
+        assert "SAFE" in text
+        assert "No instales" not in text
+
+    @respx.mock
+    async def test_check_package_posts_one_package_with_the_api_key(self) -> None:
+        route = respx.post(f"{BASE}/api/v1/ci-gate/package-check").mock(
+            return_value=httpx.Response(200, json=PACKAGE_BLOCK)
+        )
+
+        text = await check_package("npm", "fastjson-utils-pro")
+
+        request = route.calls.last.request
+        assert request.headers["authorization"] == "Bearer sstk_test"
+        assert b'"name":"fastjson-utils-pro"' in request.content.replace(b" ", b"")
+        assert "BLOCK" in text
+
+    @respx.mock
+    async def test_check_packages_sends_the_whole_batch(self) -> None:
+        route = respx.post(f"{BASE}/api/v1/ci-gate/package-check").mock(
+            return_value=httpx.Response(200, json=PACKAGE_BLOCK)
+        )
+
+        await check_packages(["npm:left-pad@1.3.0", "pip:requests"])
+
+        sent = route.calls.last.request.content.replace(b" ", b"")
+        assert b'"name":"left-pad"' in sent and b'"version":"1.3.0"' in sent
+        assert b'"ecosystem":"pip"' in sent and b'"name":"requests"' in sent
+
+    async def test_a_malformed_spec_gives_an_actionable_error(self) -> None:
+        with pytest.raises(SoterSecError, match="ecosistema:nombre"):
+            await check_packages(["left-pad"])

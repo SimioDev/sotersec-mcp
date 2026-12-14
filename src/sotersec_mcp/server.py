@@ -81,7 +81,12 @@ def validate_manifest_path(raw: str) -> Path:
     return resolved
 
 
-async def _request(method: str, path: str, files: dict[str, tuple[str, bytes]] | None = None) -> Any:
+async def _request(
+    method: str,
+    path: str,
+    files: dict[str, tuple[str, bytes]] | None = None,
+    json_body: dict[str, Any] | None = None,
+) -> Any:
     api_key, base_url = _config()
     async with httpx.AsyncClient(timeout=180) as client:
         response = await client.request(
@@ -89,6 +94,7 @@ async def _request(method: str, path: str, files: dict[str, tuple[str, bytes]] |
             f"{base_url}/api/v1{path}",
             headers={"Authorization": f"Bearer {api_key}"},
             files=files,
+            json=json_body,
         )
     if response.status_code == 401:
         raise SoterSecError(
@@ -152,6 +158,59 @@ def format_verdict(data: dict[str, Any]) -> str:
                 f"[{finding['level']} {finding['score']:.0f}]"
             )
     return "\n".join(lines)
+
+
+def format_package_check(data: dict[str, Any]) -> str:
+    lines = [f"Veredicto: {data['verdict'].upper()}"]
+    for package in data["packages"]:
+        version = f"@{package['version']}" if package["version"] else ""
+        lines.append(f"- {package['name']}{version} ({package['ecosystem']}): {package['verdict'].upper()}")
+        lines.extend(f"    · {reason}" for reason in package["reasons"])
+        for finding in package["findings"][:MAX_LISTED]:
+            lines.append(f"    · {finding['cve_id']} [{finding['level']} {finding['score']:.0f}]")
+    if data["verdict"] == "block":
+        lines.append("No instales los paquetes marcados BLOCK. Pide otra alternativa o confirma con una persona.")
+    elif data["verdict"] == "unknown":
+        lines.append("Una fuente de datos no respondió y el análisis es incompleto: no es un pase.")
+    return "\n".join(lines)
+
+
+def _parse_package_spec(spec: str) -> dict[str, str]:
+    ecosystem, separator, rest = spec.partition(":")
+    name, _, version = rest.rpartition("@") if "@" in rest.lstrip("@") else (rest, "", "")
+    if not separator or not ecosystem.strip() or not name.strip():
+        raise SoterSecError(
+            f"'{spec}' no tiene el formato ecosistema:nombre o ecosistema:nombre@versión "
+            "(por ejemplo npm:left-pad@1.3.0 o pip:requests)."
+        )
+    package = {"ecosystem": ecosystem.strip(), "name": name.strip()}
+    if version.strip():
+        package["version"] = version.strip()
+    return package
+
+
+@mcp.tool()
+async def check_package(ecosystem: str, name: str, version: str = "") -> str:
+    """Check ONE package before you install it (npm install, pip install, ...). Verifies that it
+    really exists in the registry (a name you invented would fail), how recent the release is,
+    whether it is deprecated, and whether it carries known malware or critical CVEs. Returns
+    safe, review, block, or unknown. Never install a package that comes back BLOCK, and never
+    treat unknown as safe. ecosystem is npm or pip; leave version empty for the latest."""
+    package: dict[str, str] = {"ecosystem": ecosystem, "name": name}
+    if version:
+        package["version"] = version
+    data = await _request("POST", "/ci-gate/package-check", json_body={"packages": [package]})
+    return format_package_check(data)
+
+
+@mcp.tool()
+async def check_packages(packages: list[str]) -> str:
+    """Check several packages before installing them, in one call (up to 20). Each item is
+    'ecosystem:name' or 'ecosystem:name@version', for example 'npm:left-pad@1.3.0' or
+    'pip:requests'. Returns the worst verdict plus one line per package with the reasons."""
+    specs = [_parse_package_spec(spec) for spec in packages]
+    data = await _request("POST", "/ci-gate/package-check", json_body={"packages": specs})
+    return format_package_check(data)
 
 
 @mcp.tool()

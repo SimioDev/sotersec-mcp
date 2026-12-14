@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 sotersec-mcp = "sotersec_mcp:main"
+sotersec-guard = "sotersec_mcp.guard:main"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
