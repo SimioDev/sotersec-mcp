@@ -22,7 +22,7 @@ Necesitas una API key de proyecto (se crea en la configuración del proyecto en 
 
 ```bash
 claude mcp add sotersec -e SOTERSEC_API_KEY=sstk_... -- \
-  uvx --from git+https://github.com/SimioDev/sotersec-mcp sotersec-mcp
+  uvx sotersec-mcp
 ```
 
 Configuración JSON equivalente para otros clientes:
@@ -32,7 +32,7 @@ Configuración JSON equivalente para otros clientes:
   "mcpServers": {
     "sotersec": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/SimioDev/sotersec-mcp", "sotersec-mcp"],
+      "args": ["sotersec-mcp"],
       "env": { "SOTERSEC_API_KEY": "sstk_..." }
     }
   }
@@ -54,7 +54,7 @@ Añade esto a `.claude/settings.json` de tu proyecto:
         "hooks": [
           {
             "type": "command",
-            "command": "uvx --from git+https://github.com/SimioDev/sotersec-mcp sotersec-guard"
+            "command": "uvx --from sotersec-mcp sotersec-guard"
           }
         ]
       }
