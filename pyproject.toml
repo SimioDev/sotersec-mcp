@@ -15,6 +15,11 @@ dependencies = [
     "mcp>=2.3.0",
 ]
 
+[project.urls]
+Homepage = "https://sotersec.gopenux.com"
+Repository = "https://github.com/SimioDev/sotersec-mcp"
+Issues = "https://github.com/SimioDev/sotersec-mcp/issues"
+
 [project.scripts]
 sotersec-mcp = "sotersec_mcp:main"
 sotersec-guard = "sotersec_mcp.guard:main"
