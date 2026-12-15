@@ -17,6 +17,8 @@ from typing import Any
 
 import httpx
 
+from sotersec_mcp.reasons import describe_reasons
+
 DEFAULT_URL = "https://sotersec.gopenux.com"
 TIMEOUT_SECONDS = 20
 
@@ -105,7 +107,7 @@ def parse_install_command(command: str) -> list[dict[str, str]]:
 def _describe(package: dict[str, Any]) -> list[str]:
     version = f"@{package['version']}" if package.get("version") else ""
     lines = [f"- {package['name']}{version} ({package['ecosystem']}): {package['verdict'].upper()}"]
-    lines.extend(f"    {reason}" for reason in package["reasons"])
+    lines.extend(f"    {reason}" for reason in describe_reasons(package))
     return lines
 
 

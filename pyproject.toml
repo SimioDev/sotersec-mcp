@@ -1,6 +1,6 @@
 [project]
 name = "sotersec-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "MCP server for SoterSec: vulnerability scans and PR merge verdicts for AI agents, no dashboard needed."
 readme = "README.md"
 authors = [

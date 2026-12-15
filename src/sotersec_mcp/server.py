@@ -9,6 +9,8 @@ import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from sotersec_mcp.reasons import describe_reasons
+
 DEFAULT_URL = "https://sotersec.gopenux.com"
 MAX_BYTES = 5 * 1024 * 1024
 MAX_LISTED = 15
@@ -165,7 +167,7 @@ def format_package_check(data: dict[str, Any]) -> str:
     for package in data["packages"]:
         version = f"@{package['version']}" if package["version"] else ""
         lines.append(f"- {package['name']}{version} ({package['ecosystem']}): {package['verdict'].upper()}")
-        lines.extend(f"    · {reason}" for reason in package["reasons"])
+        lines.extend(f"    · {reason}" for reason in describe_reasons(package))
         for finding in package["findings"][:MAX_LISTED]:
             lines.append(f"    · {finding['cve_id']} [{finding['level']} {finding['score']:.0f}]")
     if data["verdict"] == "block":
