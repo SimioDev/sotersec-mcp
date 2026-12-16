@@ -167,6 +167,13 @@ class TestTools:
         assert "2" in await gate_status()
 
     @respx.mock
+    async def test_unreachable_service_gives_a_clear_error(self) -> None:
+        respx.get(f"{BASE}/api/v1/ci-gate/status").mock(side_effect=httpx.ConnectError("down"))
+
+        with pytest.raises(server.SoterSecError, match="se dio de baja"):
+            await gate_status()
+
+    @respx.mock
     async def test_an_invalid_api_key_gives_an_actionable_error(self, tmp_path) -> None:
         manifest = tmp_path / "package.json"
         manifest.write_text("{}")

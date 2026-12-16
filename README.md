@@ -1,5 +1,7 @@
 # sotersec-mcp
 
+> **Proyecto finalizado.** SoterSec se creó para un concurso interno y su servicio público (`sotersec.gopenux.com`) se dio de baja al terminar. Este repositorio queda como referencia del código: el servidor MCP y la barrera de instalación solo funcionan si apuntas `SOTERSEC_URL` a tu propia instancia del backend. Sin ella, `sotersec-guard` deja pasar las instalaciones y el servidor MCP devuelve un error de conexión.
+
 Servidor MCP y barrera de instalación de [SoterSec](https://sotersec.gopenux.com): tu agente de IA (Claude Code, Cursor o cualquier cliente MCP) comprueba cada paquete **antes** de instalarlo y cada PR de actualización antes de mergearlo, sin que abras ningún dashboard.
 
 Los agentes inventan nombres de paquetes, eligen versiones con CVEs y añaden releases de hace unas horas. Detectar CVEs ya es gratis en cualquier parte; esto cubre lo que un escáner no ve: el paquete que no existe, el malware, la versión demasiado reciente y el PR que arregla menos de lo que introduce.

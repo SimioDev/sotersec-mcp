@@ -90,14 +90,21 @@ async def _request(
     json_body: dict[str, Any] | None = None,
 ) -> Any:
     api_key, base_url = _config()
-    async with httpx.AsyncClient(timeout=180) as client:
-        response = await client.request(
-            method,
-            f"{base_url}/api/v1{path}",
-            headers={"Authorization": f"Bearer {api_key}"},
-            files=files,
-            json=json_body,
-        )
+    try:
+        async with httpx.AsyncClient(timeout=180) as client:
+            response = await client.request(
+                method,
+                f"{base_url}/api/v1{path}",
+                headers={"Authorization": f"Bearer {api_key}"},
+                files=files,
+                json=json_body,
+            )
+    except httpx.HTTPError as exc:
+        raise SoterSecError(
+            f"No se pudo conectar con SoterSec en {base_url}. El servicio público se dio de "
+            "baja al terminar el concurso para el que se creó; solo funciona si alojas tu "
+            "propia instancia y la indicas con SOTERSEC_URL."
+        ) from exc
     if response.status_code == 401:
         raise SoterSecError(
             "SoterSec rechazó la API key. Revisa SOTERSEC_API_KEY (puede estar revocada)."
